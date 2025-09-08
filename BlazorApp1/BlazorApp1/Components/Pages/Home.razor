@@ -1,0 +1,108 @@
+﻿@page "/"
+@using BlazorApp1.Data
+@using Microsoft.EntityFrameworkCore
+@inject ApplicationDbContext DbContext
+@rendermode InteractiveServer
+
+<PageTitle>Home</PageTitle>
+
+<EditForm Model="@book"
+          FormName="Home"
+OnValidSubmit="HandleValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <h1 class="mb-3">Book tracker</h1>
+
+    <div class="mb-4">
+        <InputText @bind-Value="book.Title"
+                    id="title"
+                    class="form-control mb-2" />
+        <button class="btn btn-primary" type="submit">Add Book</button>
+    </div>
+</EditForm>
+
+@if(Books.Count == 0)
+{
+    <p>Add some books:)</p>
+}
+else
+{
+     <ul class="list-group">
+     @foreach(var book in Books){
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                <strong>@book.Title</strong>
+                <small class="@GetStatusClass(book.Status)">
+                    @(book.Status ? "Read" : "Not Read")
+                </small>
+            </div>
+            <div>
+                <button class="btn btn-sm btn-success me-2" @onclick="() => StatusChange(book)">
+                    @(book.Status ? "Mark Unread" : "Mark Read")
+                </button>
+                <button class="btn btn-sm btn-danger" @onclick="() => DeleteBook(book)">
+                    -
+                </button>
+            </div>
+        </li>
+        }
+    </ul>
+}
+
+@code{
+    private Book book = new Book();
+
+    List<Book> Books = new List<Book>();
+
+    void ListBooks()
+    {
+        Books = DbContext.Books.ToList();
+        StateHasChanged();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        ListBooks();
+    }
+
+    private void HandleValidSubmit()
+    {
+        AddBook();
+        book = new Book();
+    }
+
+    void AddBook()
+    {
+        DbContext.Books.Add(book);
+        DbContext.SaveChanges();
+        ListBooks();
+    }
+
+    void DeleteBook(Book book)
+    {
+        DbContext.Books.Remove(book);
+        DbContext.SaveChanges();
+        ListBooks();
+    }
+
+    void StatusChange(Book book)
+    {
+        if(book.Status == false)
+        {
+            book.Status = true;
+            DbContext.SaveChanges();
+            ListBooks();
+        }
+        else
+        {
+            book.Status = false;
+        }
+
+    }
+
+    string GetStatusClass(bool status){
+        return status ? "text-success" : "text-danger";
+    }
+
+}
+
